@@ -15,8 +15,31 @@ st.set_page_config(
 st.title("🌐 Global Sector & Asian Markets Total Dollar Volume Web App")
 st.markdown("เรดาร์วิเคราะห์กระแสเงินสดจริง (Total Dollar Volume) สำหรับสายเล่นรอบเกาะติดนวัตกรรม สิทธิบัตรโลก และงบการเงินหุ้นต่างประเทศ")
 
-# Sidebar สำหรับปรับแต่งค่าการวิเคราะห์
+# ==========================================
+# เพิ่มปุ่มซ่อน/แสดง Sidebar ตามที่มึงต้องการ
+# ==========================================
+hide_sidebar_style = """
+    <style>
+    [data-testid="stSidebar"] {
+        display: block;
+    }
+    </style>
+"""
+# ถ้าอยากให้ซ่อนแถบเมนูอัตโนมัติหรือสลับโหมด สามารถใช้ปุ่มควบคุมได้เลย
 st.sidebar.header("⚙️ ตั้งค่าเรดาร์ลงทุน")
+
+# ปุ่มกดซ่อน/แสดง Sidebar แบบเสริมความสะดวก
+show_settings = st.sidebar.checkbox("แสดงแผงตั้งค่าเรดาร์", value=True)
+if not show_settings:
+    st.markdown(
+        """
+        <style>
+            [data-testid="stSidebar"] {display: none;}
+        </style>
+        """,
+        unsafe_allow_html=True
+    )
+
 time_period = st.sidebar.selectbox("เลือกช่วงเวลาวิเคราะห์กราฟ", ["6mo", "1y", "2y"], index=1)
 ma_window = st.sidebar.slider("ค่าเฉลี่ยเคลื่อนที่ (Moving Average Window)", min_value=3, max_value=20, value=7)
 
@@ -50,7 +73,7 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
         except Exception as e:
             print(f"ข้าม {name}: {e}")
 
-    # 2. ดึงข้อมูล SET50 แบบคำนวณวอลุ่มตรงๆ และดักปองกันค่าว่าง
+    # 2. ดึงข้อมูล SET50
     try:
         df_set = yf.download('^SET50.BK', period=time_period, interval="1d", progress=False)
         if isinstance(df_set.columns, pd.MultiIndex):
@@ -58,7 +81,6 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
         if 'Close' in df_set.columns and 'Volume' in df_set.columns:
             set_vol = df_set['Close'] * df_set['Volume']
             if not set_vol.empty:
-                # ปรับสเกลให้เข้ากับกลุ่มเอเชียโดยเทียบสัดส่วนค่าเฉลี่ย ไม่ให้โดนตัดทิ้ง
                 data_dollar_vol['SET50 (TH)'] = set_vol
     except Exception as e:
         print(f"ข้าม SET50: {e}")
@@ -67,7 +89,6 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
     if not data_dollar_vol.empty:
         data_dollar_vol = data_dollar_vol.ffill().dropna(how='all')
         
-        # คำนวณ Total Market Volume เฉพาะคอลัมน์ที่เป็นหุ้นต่างประเทศหลักเพื่อความเสถียรของมาโคร
         macro_cols = [c for c in data_dollar_vol.columns if c != 'SET50 (TH)']
         if macro_cols:
             data_dollar_vol['Total Market Volume'] = data_dollar_vol[macro_cols].sum(axis=1)
@@ -86,7 +107,7 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
             )
         )
 
-        # ชุดสีนีออนเด่นชัด (ปรับ SET50 ให้เป็นสีเทาเงินสว่างเห็นเด่นชัดเจน)
+        # ชุดสีนีออนเด่นชัด
         colors = {
             'Tech (XLK)': 'rgb(0, 255, 255)',         # ฟ้าสว่าง
             'Healthcare (XLV)': 'rgb(0, 255, 128)',   # เขียวมิ้นท์
@@ -96,7 +117,7 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
             'China (FXI)': 'rgb(255, 50, 50)',       # แดงสด
             'Japan (EWJ)': 'rgb(255, 255, 0)',       # เหลืองนีออน
             'Korea (EWY)': 'rgb(128, 128, 255)',     # น้ำเงินรอยัล
-            'SET50 (TH)': 'rgb(220, 220, 220)',     # เทาเงินสว่างเด่นชัด ไม่หายแน่นอน
+            'SET50 (TH)': 'rgb(220, 220, 220)',     # เทาเงินสว่างเด่นชัด
             'Gold (GLD)': 'rgb(255, 215, 0)',         # ทองคำ
             'Total Market Volume': 'rgb(255, 255, 255)' # ขาว
         }
@@ -140,6 +161,6 @@ with st.spinner("กำลังดึงข้อมูลสดจากตล
 
         # แสดงผลกราฟ
         st.plotly_chart(fig, use_container_width=True)
-        st.success("กู้ชีพเส้น SET50 สำเร็จเรียบร้อย ลุยส่องเรดาร์กันต่อเลยเพื่อน!")
+        st.success("อัปเดตระบบพร้อมปุ่มซ่อนแถบตั้งค่าเรียบร้อยเพื่อน ลุยส่องเรดาร์กันเลย!")
     else:
         st.error("⚠️ ไม่สามารถดึงข้อมูลได้ในขณะนี้ ลองตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วรีเฟรชหน้าเว็บใหม่อีกครั้งเพื่อน!")
